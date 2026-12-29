@@ -1,4 +1,6 @@
 pipeline {
+    agent any
+    
     Environment {
         IMG_NAME = "suresh45808/hello-world"
     }
