@@ -1,7 +1,6 @@
 pipeline {
-    agent any
-    
-    Environment {
+    agent any 
+    environment {
         IMG_NAME = "suresh45808/hello-world"
     }
     stages{
