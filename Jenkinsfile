@@ -32,6 +32,7 @@ pipeline {
         }
         stage('Deploy'){
             steps{
+                sh 'docker rm -f $IMG_NAME:latest'
                 sh 'docker run -d -p 80:80 $IMG_NAME:latest'
             }
         }
