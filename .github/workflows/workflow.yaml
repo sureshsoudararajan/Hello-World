@@ -1,0 +1,38 @@
+name: Simple-webpage
+
+on:
+  - push
+  - workflow_dispatch
+
+jobs:
+  build:
+    env:
+      IMG_NAME: "suresh45808/hello-world"
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: docker install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y docker.io
+          sudo usermod -aG docker $USER
+    
+      - name: docker login
+        run: |
+          echo "${{ secrets.DOCKER_PASSWORD }}" | sudo docker login -u suresh45808 --password-stdin
+      - name: docker build and push
+        run: |
+          sudo docker build -t ${{ env.IMG_NAME }}:${{ github.run_number }} .
+          sudo docker push ${{ env.IMG_NAME }}:${{ github.run_number }}
+          sudo docker tag ${{ env.IMG_NAME }}:${{ github.run_number }} ${{ env.IMG_NAME }}:latest
+          sudo docker push ${{ env.IMG_NAME }}:latest
+      - name: docker logout
+        run: docker logout || true    
+
+        
+     
+    
+
+
