@@ -1,30 +1,482 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My First Webpage</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Wild Atlas</title>
+<meta name="claude:search" content="An interactive single-page animal encyclopedia. Search and filter 24 animals, open detail cards, compare two, race their top speeds, browse IUCN Red List categories and take a quiz. Field-guide look with a flocking bird animation.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: flock hero > filterable specimen grid > compare > speed race > Red List scale > quiz */
+:root{
+  --bg:#eef4f0; --surface:#fff; --surface-2:#e0ebe5; --ink:#10282a; --muted:#4b6566; --line:#c7d8d0;
+  --accent:#0a6a8c; --accent-ink:#fff; --sun:#e9a21b; --sky-1:#bfe3ee; --sky-2:#fbe6bd;
+  --display:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1719; --surface:#12262a; --surface-2:#1a3338; --ink:#e7f1ed; --muted:#9db7b5; --line:#27464c;
+  --accent:#5cc8e6; --accent-ink:#05222b; --sun:#f5bd48; --sky-1:#0f2c3c; --sky-2:#3a2f26; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1719; --surface:#12262a; --surface-2:#1a3338; --ink:#e7f1ed; --muted:#9db7b5; --line:#27464c;
+  --accent:#5cc8e6; --accent-ink:#05222b; --sun:#f5bd48; --sky-1:#0f2c3c; --sky-2:#3a2f26; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(1.8rem,4.5vw,2.7rem);font-weight:800;letter-spacing:-.02em}
+p{margin:0}
+.wrap{max-width:1120px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:.55rem 1.15rem;font-weight:600}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:1rem;padding-block:.6rem}
+.brand{font:800 1.15rem var(--display);text-decoration:none;color:var(--ink);white-space:nowrap}
+.links{display:flex;gap:1.1rem;margin-left:auto;overflow-x:auto;min-width:0;scrollbar-width:none}
+.links a{color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap;padding:.2rem 0}
+.links a:hover{color:var(--accent)}
+.icon{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:2.3rem;height:2.3rem;flex:none;display:grid;place-items:center}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:100%;background:var(--sun);transform-origin:left;transform:scaleX(0)}
+
+.hero{position:relative;background:linear-gradient(var(--sky-1),var(--sky-2));overflow:hidden}
+#flock{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.hero .wrap{position:relative;padding-block:clamp(3rem,9vw,6.5rem) 2rem;pointer-events:none}
+.hero h1{font-size:clamp(3rem,11vw,7rem);font-weight:800;letter-spacing:-.045em;max-width:9ch}
+.hero p{max-width:40ch;margin-top:1rem;font-size:1.15rem}
+.hero .actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem}
+.hero .actions>*{pointer-events:auto;text-decoration:none}
+.hero .hint{font-size:.85rem;color:var(--muted);margin-top:2.5rem}
+
+section{padding-block:3.5rem 0;scroll-margin-top:4rem}
+.lede{color:var(--muted);max-width:60ch;margin-top:.6rem}
+
+.tools{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.5rem}
+.tools input[type=search]{flex:1 1 15rem;min-width:0}
+input[type=search],select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.55rem .75rem;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.8rem}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.35rem .85rem;font-size:.92rem}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#count{margin-top:1rem;color:var(--muted);font-size:.92rem}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:1rem;margin-top:.8rem}
+.h-forest{--tint:#3f9c5a}.h-grassland{--tint:#d99a1e}.h-ocean{--tint:#1f7fc4}.h-polar{--tint:#7cc4dc}.h-wetland{--tint:#1f9e93}.h-mountain{--tint:#8a86b8}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,border-color .18s}
+.card:hover{transform:translateY(-4px);border-color:var(--tint)}
+.art{position:relative;height:130px;display:grid;place-items:center;background:color-mix(in srgb,var(--tint) 22%,var(--surface));font-size:4.2rem;line-height:1;isolation:isolate;overflow:hidden}
+.art::after{content:"";position:absolute;inset:auto -10% -55px;height:90px;border-radius:50%;background:color-mix(in srgb,var(--tint) 45%,var(--surface));z-index:-1}
+.fav{position:absolute;top:.6rem;left:.6rem;z-index:2;border:0;background:var(--surface);border-radius:50%;width:2.1rem;height:2.1rem;color:var(--muted);font-size:1.1rem}
+.fav[aria-pressed=true]{color:#e0355b}
+.badge{display:inline-grid;place-items:center;min-width:2.1rem;height:2.1rem;border-radius:50%;font:800 .78rem var(--display);flex:none}
+.card>.badge{position:absolute;top:.6rem;right:.6rem}
+.s-LC{background:#60c659;color:#0c2410}.s-NT{background:#cce226;color:#222800}.s-VU{background:#f9e814;color:#2b2700}.s-EN{background:#fc7f3f;color:#2a1000}.s-CR{background:#c91b04;color:#fff}.s-EW{background:#542344;color:#fff}.s-EX{background:#111;color:#fff}
+.card .info{padding:.8rem 1rem 1rem}
+.card h3{font-size:1.2rem}
+.open{border:0;background:none;padding:0;text-align:left;font:inherit}
+.open::after{content:"";position:absolute;inset:0;z-index:1}
+.latin{font-style:italic;color:var(--muted);font-size:.88rem}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.8rem 0 0;border-top:1px solid var(--line);padding-top:.6rem}
+dt{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+dd{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{grid-column:1/-1;text-align:center;padding:3rem 1rem;border:1.5px dashed var(--line);border-radius:16px}
+.empty button{margin-top:1rem}
+
+dialog{width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(5,18,20,.66)}
+dialog .art{height:180px;font-size:6.5rem}
+.sheet{padding:1.3rem 1.4rem 1.4rem;display:grid;gap:.9rem}
+.sheet h3{font-size:1.9rem}
+.status-line{display:flex;gap:.7rem;align-items:center}
+.sheet dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin:0}
+.fact{font-size:1.1rem;background:var(--surface-2);border-radius:12px;padding:.9rem 1rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.row .push{margin-left:auto}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(1rem,3vw,1.7rem);margin-top:1.5rem}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.8rem}
+.picks label{display:grid;gap:.25rem;font-weight:600;font-size:.9rem}
+.metric{margin-top:1.4rem}
+.metric h3{font-size:1.05rem;margin-bottom:.5rem}
+.bar{display:grid;grid-template-columns:2rem 1fr 6.5rem;gap:.6rem;align-items:center;margin-top:.35rem;font-variant-numeric:tabular-nums}
+.track{background:var(--surface-2);border-radius:999px;height:14px;overflow:hidden}
+.fill{display:block;height:100%;border-radius:999px;background:var(--accent);transform-origin:left;transition:width .5s}
+.bar+.bar .fill{background:var(--sun)}
+.verdict{color:var(--muted);font-size:.92rem;margin-top:.35rem}
+
+.lanes{margin-top:1rem;display:grid;gap:.45rem}
+.lane{display:grid;grid-template-columns:minmax(0,8.5rem) 1fr 5rem;gap:.6rem;align-items:center;font-size:.9rem}
+.lane b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.course{position:relative;height:2.5rem;background:var(--surface-2);border-radius:8px;border-right:5px dashed var(--ink)}
+.runner{position:absolute;top:50%;left:0;font-size:1.7rem;line-height:1;transform:translateY(-50%) scaleX(-1)}
+.time{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+#clock{font:800 1.6rem var(--display);font-variant-numeric:tabular-nums;min-width:5rem}
+
+.scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin-top:1.5rem}
+.level{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.9rem;text-align:left;display:grid;gap:.45rem;align-content:start}
+.level .badge{justify-self:start}
+.level small{color:var(--muted);line-height:1.35}
+.level:disabled{cursor:default;opacity:.55}
+.level:not(:disabled):hover{border-color:var(--accent)}
+.changes{margin:1.2rem 0 0;padding:0;list-style:none;display:grid;gap:.6rem}
+.changes li{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.6rem;margin-top:1rem}
+.option{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:.75rem 1rem;text-align:left}
+.option.right{border-color:#2e9e4f;background:color-mix(in srgb,#2e9e4f 22%,var(--surface));font-weight:600}
+.option.wrong{border-color:#d0402a;background:color-mix(in srgb,#d0402a 20%,var(--surface))}
+#feedback{margin-top:1rem;min-height:1.6em}
+
+footer{margin-top:4rem;border-top:1px solid var(--line)}
+footer .wrap{padding-block:1.5rem 2.5rem;color:var(--muted);font-size:.88rem}
+#top{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:8}
+@media (max-width:600px){.lane{grid-template-columns:2rem 1fr 5rem}.links{gap:.8rem;font-size:.9rem}.lane b{font-size:0}.lane b::before{content:attr(data-e);font-size:1.3rem}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+
 </head>
 <body>
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#home">Wild Atlas</a>
+    <div class="links">
+      <a href="#explore">Explore</a><a href="#compare">Compare</a><a href="#race">Race</a><a href="#redlist">Red List</a><a href="#quiz">Quiz</a>
+    </div>
+    <button class="icon" id="theme" type="button" aria-label="Switch colour theme">◐</button>
+  </div>
+  <div id="progress"></div>
+</nav>
 
-  <!-- Heading and Paragraph -->
-  <h1>Welcome to My Webpage</h1>
-  <p>This is a simple paragraph of text.</p>
+<header class="hero" id="home">
+  <canvas id="flock" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1>Meet the wild ones.</h1>
+    <p>Twenty-four animals, from a half-gram butterfly to the blue whale. Look them up, pit them against each other and see who is in trouble.</p>
+    <div class="actions">
+      <a class="btn primary" href="#explore">Browse the atlas</a>
+      <button class="btn" type="button" id="surprise">Surprise me</button>
+    </div>
+    <p class="hint">Move your pointer or finger through the flock. You're the falcon.</p>
+  </div>
+</header>
 
-  <!-- Link -->
-  <p>Visit <a href="https://developer.mozilla.org/" target="_blank">MDN Web Docs</a> to learn more.</p>
+<main>
+<section id="explore" class="wrap">
+  <h2>Explore the atlas</h2>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search name, place or fact ( press / )" aria-label="Search animals">
+    <select id="habitat" aria-label="Habitat"></select>
+    <select id="diet" aria-label="Diet"></select>
+    <select id="status" aria-label="Conservation status"></select>
+    <select id="sort" aria-label="Sort by">
+      <option value="name">Sort: A to Z</option><option value="speed">Sort: fastest</option><option value="life">Sort: longest-lived</option><option value="weight">Sort: heaviest</option><option value="risk">Sort: most threatened</option>
+    </select>
+  </div>
+  <div class="chips" id="classes"></div>
+  <p id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+</section>
 
-  <!-- Image -->
-  <img src="https://placeholder.com" alt="Placeholder image">
+<section id="compare" class="wrap">
+  <h2>Head to head</h2>
+  <p class="lede">Pick any two animals. Figures are approximate adult values.</p>
+  <div class="panel">
+    <div class="picks">
+      <label>First animal<select id="c1"></select></label>
+      <label>Second animal<select id="c2"></select></label>
+    </div>
+    <div id="versus" aria-live="polite"></div>
+  </div>
+</section>
 
-  <!-- Unordered List -->
-  <h2>Key Features</h2>
-  <ul>
-    <li>Easy to read</li>
-    <li>Standard HTML5 structure</li>
-    <li>Mobile-friendly viewport tag</li>
+<section id="race" class="wrap">
+  <h2>The 100 metre dash</h2>
+  <p class="lede">Each racer holds its top speed from the start line, in its own element: the falcon dives, the penguin swims. Choose up to six.</p>
+  <div class="panel">
+    <div class="chips" id="racers"></div>
+    <div class="lanes" id="lanes"></div>
+    <div class="row" style="margin-top:1rem">
+      <button class="btn primary" type="button" id="go">Start race</button>
+      <label class="row"><input type="checkbox" id="fast"> 4× playback</label>
+      <span class="push" id="clock">0.0 s</span>
+    </div>
+    <p class="verdict" id="winner" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="redlist" class="wrap">
+  <h2>Who is in trouble</h2>
+  <p class="lede">The IUCN Red List sorts species by risk of extinction. Choose a category to see which atlas animals are in it.</p>
+  <div class="scale" id="scale"></div>
+  <ul class="changes">
+    <li><span class="badge s-EN">EN</span><span><b>Emperor penguin</b> moved up from Near Threatened in April 2026.</span></li>
+    <li><span class="badge s-LC">LC</span><span><b>Green turtle</b> recovered from Endangered to Least Concern in October 2025.</span></li>
+    <li><span class="badge s-VU">VU</span><span><b>Migratory monarch</b> was revised from Endangered to Vulnerable in 2023.</span></li>
   </ul>
+</section>
+
+<section id="quiz" class="wrap">
+  <h2>Field test</h2>
+  <div class="panel">
+    <p class="verdict" id="qnum"></p>
+    <h3 id="question" style="margin-top:.4rem"></h3>
+    <div class="options" id="options"></div>
+    <p id="feedback" aria-live="polite"></p>
+    <button class="btn primary" type="button" id="next" style="margin-top:.8rem">Next question</button>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">Speeds, lifespans and weights are rounded, typical or reported figures and vary between individuals and studies. Statuses follow the IUCN Red List as understood in late 2026; check iucnredlist.org before citing them.</div></footer>
+<button class="icon" id="top" type="button" aria-label="Back to top" hidden>↑</button>
+
+<dialog id="sheet" aria-labelledby="sheet-name"></dialog>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* name, latin, emoji, class, habitat, diet, status, speed km/h, lifespan yr, weight kg, range, fact, how it moves */
+const rows=[
+['Tiger','Panthera tigris','🐅','Mammal','forest','Carnivore','EN',60,12,220,'South and Southeast Asia, Russian Far East','Every tiger has its own stripe pattern, and the stripes show on its skin too.','running'],
+['African savanna elephant','Loxodonta africana','🐘','Mammal','grassland','Herbivore','EN',40,65,6000,'Sub-Saharan Africa','It talks in low rumbles, many of them too deep for people to hear.','running'],
+['Blue whale','Balaenoptera musculus','🐋','Mammal','ocean','Carnivore','EN',50,85,130000,'Every major ocean','Its heart can weigh around 180 kg.','swimming'],
+['Cheetah','Acinonyx jubatus','🐆','Mammal','grassland','Carnivore','VU',100,12,50,'Africa and Iran','It cannot roar, but it can purr.','running'],
+['Giant panda','Ailuropoda melanoleuca','🐼','Mammal','forest','Herbivore','VU',30,20,100,'Mountains of central China','An enlarged wrist bone works like a thumb for gripping bamboo.','running'],
+['Bornean orangutan','Pongo pygmaeus','🦧','Mammal','forest','Omnivore','CR',null,40,75,'Borneo','It builds a fresh sleeping nest in the trees almost every night.','climbing'],
+['Polar bear','Ursus maritimus','🐻‍❄️','Mammal','polar','Carnivore','VU',40,25,450,'Arctic coasts and sea ice','Under its white-looking fur, its skin is black.','running'],
+['Lion','Panthera leo','🦁','Mammal','grassland','Carnivore','VU',58,13,190,'Africa and western India','A roar can carry for about 8 km.','running'],
+['Red kangaroo','Osphranter rufus','🦘','Mammal','grassland','Herbivore','LC',65,20,70,'Inland Australia','A newborn weighs less than a gram.','hopping'],
+['Peregrine falcon','Falco peregrinus','🦅','Bird','mountain','Carnivore','LC',320,15,1,'Every continent except Antarctica','Its hunting dive, called a stoop, can pass 300 km/h.','diving'],
+['Emperor penguin','Aptenodytes forsteri','🐧','Bird','polar','Carnivore','EN',9,20,30,'Antarctica','Males keep the egg on their feet through the winter without eating.','swimming'],
+['Indian peafowl','Pavo cristatus','🦚','Bird','forest','Omnivore','LC',16,20,5,'Indian subcontinent','The peacock’s train is made of back feathers that cover the true tail.','running'],
+['Snowy owl','Bubo scandiacus','🦉','Bird','polar','Carnivore','VU',null,10,2,'Arctic tundra','Unlike most owls, it often hunts in daylight.','flying'],
+['Komodo dragon','Varanus komodoensis','🦎','Reptile','grassland','Carnivore','EN',20,30,70,'Komodo, Flores and nearby islands','It has venom glands in its lower jaw.','running'],
+['Green turtle','Chelonia mydas','🐢','Reptile','ocean','Herbivore','LC',null,70,160,'Warm seas worldwide','It is named for the colour of its body fat, not its shell.','swimming'],
+['King cobra','Ophiophagus hannah','🐍','Reptile','forest','Carnivore','VU',19,20,6,'India to Southeast Asia','It is one of very few snakes that build a nest for their eggs.','slithering'],
+['Saltwater crocodile','Crocodylus porosus','🐊','Reptile','wetland','Carnivore','LC',29,70,450,'Eastern India to northern Australia','It is the largest living reptile.','swimming'],
+['Axolotl','Ambystoma mexicanum','🦎','Amphibian','wetland','Carnivore','CR',null,12,0.2,'Xochimilco, Mexico City','It can regrow limbs, and even parts of its heart and spinal cord.','swimming'],
+['Golden poison frog','Phyllobates terribilis','🐸','Amphibian','forest','Carnivore','EN',null,null,null,'Pacific lowlands of Colombia','One frog carries enough toxin to kill several people.','hopping'],
+['Great white shark','Carcharodon carcharias','🦈','Fish','ocean','Carnivore','VU',50,70,1100,'Coastal seas worldwide','It can sense the faint electrical fields of other animals.','swimming'],
+['Whale shark','Rhincodon typus','🦈','Fish','ocean','Carnivore','EN',null,80,19000,'Tropical seas worldwide','The largest fish alive feeds mostly on plankton and tiny prey.','swimming'],
+['Clown anemonefish','Amphiprion ocellaris','🐠','Fish','ocean','Omnivore','LC',null,8,null,'Indo-Pacific coral reefs','All start life male, and the leader of a group can become female.','swimming'],
+['Giant Pacific octopus','Enteroctopus dofleini','🐙','Invertebrate','ocean','Carnivore','LC',null,4,30,'North Pacific','It has three hearts and blue blood.','swimming'],
+['Migratory monarch','Danaus plexippus plexippus','🦋','Invertebrate','grassland','Herbivore','VU',null,0.7,0.0005,'North America','Some fly up to 4,000 km to reach their wintering grounds.','flying']];
+const A=rows.map((r,i)=>Object.fromEntries(['name','latin','emoji','cls','habitat','diet','status','speed','life','weight','range','fact','move'].map((k,j)=>[k,r[j]]).concat([['id',i]])));
+
+const STATUS={LC:['Least Concern','Widespread and not currently at high risk.'],NT:['Near Threatened','Close to qualifying as threatened.'],VU:['Vulnerable','High risk of extinction in the wild.'],EN:['Endangered','Very high risk of extinction in the wild.'],CR:['Critically Endangered','Extremely high risk of extinction.'],EW:['Extinct in the Wild','Survives only in captivity or outside its range.'],EX:['Extinct','No individuals left.']};
+const RISK=Object.keys(STATUS);
+const HAB={forest:'Forest',grassland:'Grassland',ocean:'Ocean',polar:'Polar',wetland:'Wetland',mountain:'Cliffs and mountains'};
+
+const fWeight=v=>v==null?'—':v>=1000?+(v/1000).toFixed(1)+' t':v>=1?v+' kg':+(v*1000).toFixed(1)+' g';
+const fLife=v=>v==null?'—':v<1?Math.round(v*12)+' mo':v+' yr';
+const fSpeed=v=>v==null?'—':v+' km/h';
+
+let favs=new Set(load('atlas-favs',[])), cls='All', favOnly=false, shown=[];
+
+/* ---------- explorer ---------- */
+const opts=(el,all,pairs)=>el.innerHTML=`<option value="">${all}</option>`+pairs.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+opts($('#habitat'),'All habitats',Object.entries(HAB));
+opts($('#diet'),'All diets',['Carnivore','Herbivore','Omnivore'].map(d=>[d,d]));
+opts($('#status'),'All statuses',RISK.filter(s=>A.some(a=>a.status===s)).map(s=>[s,STATUS[s][0]]));
+
+function chips(){
+  const names={All:'All',Mammal:'Mammals',Bird:'Birds',Reptile:'Reptiles',Amphibian:'Amphibians',Fish:'Fish',Invertebrate:'Invertebrates'};
+  $('#classes').innerHTML=Object.entries(names).map(([k,t])=>`<button type="button" class="chip" data-cls="${k}" aria-pressed="${cls===k}">${t}</button>`).join('')+
+    `<button type="button" class="chip" data-favonly aria-pressed="${favOnly}">♥ Favourites (${favs.size})</button>`;
+}
+function render(){
+  const q=$('#q').value.trim().toLowerCase(), h=$('#habitat').value, d=$('#diet').value, s=$('#status').value, by=$('#sort').value;
+  shown=A.filter(a=>(cls==='All'||a.cls===cls)&&(!h||a.habitat===h)&&(!d||a.diet===d)&&(!s||a.status===s)&&(!favOnly||favs.has(a.name))&&
+    (!q||[a.name,a.latin,a.range,a.fact,a.cls,HAB[a.habitat]].join(' ').toLowerCase().includes(q)));
+  shown.sort((x,y)=>by==='name'?x.name.localeCompare(y.name):by==='risk'?RISK.indexOf(y.status)-RISK.indexOf(x.status):(y[by]??-1)-(x[by]??-1));
+  $('#count').textContent=`Showing ${shown.length} of ${A.length} animals`;
+  $('#grid').innerHTML=shown.length?shown.map(a=>`<article class="card h-${a.habitat}">
+    <div class="art" aria-hidden="true">${a.emoji}</div>
+    <button type="button" class="fav" data-fav="${a.id}" aria-pressed="${favs.has(a.name)}" aria-label="Favourite ${a.name}">♥</button>
+    <span class="badge s-${a.status}" title="${STATUS[a.status][0]}">${a.status}</span>
+    <div class="info"><h3><button type="button" class="open" data-open="${a.id}">${a.name}</button></h3><p class="latin">${a.latin}</p>
+    <dl class="mini"><div><dt>Speed</dt><dd>${fSpeed(a.speed)}</dd></div><div><dt>Lifespan</dt><dd>${fLife(a.life)}</dd></div><div><dt>Weight</dt><dd>${fWeight(a.weight)}</dd></div></dl></div></article>`).join('')
+    :`<div class="empty"><p><b>No animal matches those filters.</b></p><button type="button" class="btn" data-reset>Clear filters</button></div>`;
+}
+function reset(){cls='All';favOnly=false;['#q','#habitat','#diet','#status'].forEach(s=>$(s).value='');chips();render()}
+function toggleFav(a){favs.has(a.name)?favs.delete(a.name):favs.add(a.name);save('atlas-favs',[...favs]);chips();render()}
+['#q','#habitat','#diet','#status','#sort'].forEach(s=>$(s).addEventListener('input',render));
+$('#classes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cls)cls=b.dataset.cls;else favOnly=!favOnly;chips();render()});
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fav){toggleFav(A[b.dataset.fav]);$(`[data-fav="${b.dataset.fav}"]`)?.focus()}
+  else if(b.dataset.open)openSheet(A[b.dataset.open]);else reset()});
+
+/* ---------- detail sheet ---------- */
+const sheet=$('#sheet');let current=null;
+function openSheet(a){
+  current=a;
+  sheet.innerHTML=`<div class="art h-${a.habitat}" aria-hidden="true">${a.emoji}</div><div class="sheet">
+    <div><h3 id="sheet-name">${a.name}</h3><p class="latin">${a.latin}</p></div>
+    <div class="status-line"><span class="badge s-${a.status}">${a.status}</span><p><b>${STATUS[a.status][0]}.</b> ${STATUS[a.status][1]}</p></div>
+    <p class="fact">${a.fact}</p>
+    <dl><div><dt>Group</dt><dd>${a.cls}</dd></div><div><dt>Habitat</dt><dd>${HAB[a.habitat]}</dd></div><div><dt>Diet</dt><dd>${a.diet}</dd></div>
+    <div><dt>Top speed, ${a.move}</dt><dd>${fSpeed(a.speed)}</dd></div><div><dt>Lifespan</dt><dd>${fLife(a.life)}</dd></div><div><dt>Adult weight</dt><dd>${fWeight(a.weight)}</dd></div></dl>
+    <div><dt>Where it lives</dt><dd>${a.range}</dd></div>
+    <div class="row"><button type="button" class="btn" data-a="prev" aria-label="Previous animal">←</button><button type="button" class="btn" data-a="next" aria-label="Next animal">→</button>
+    <button type="button" class="btn" data-a="fav">${favs.has(a.name)?'♥ Saved':'♡ Save'}</button><button type="button" class="btn" data-a="cmp">Compare</button>
+    <button type="button" class="btn primary push" data-a="close">Close</button></div></div>`;
+  if(!sheet.open)sheet.showModal();
+}
+function step(n){const list=shown.includes(current)?shown:A;openSheet(list[(list.indexOf(current)+n+list.length)%list.length])}
+sheet.addEventListener('click',e=>{
+  if(e.target===sheet)return sheet.close();
+  const act=e.target.closest('button')?.dataset.a;if(!act)return;
+  if(act==='close')sheet.close();
+  if(act==='prev'||act==='next'){step(act==='next'?1:-1);sheet.querySelector(`[data-a="${act}"]`).focus()}
+  if(act==='fav'){toggleFav(current);openSheet(current);sheet.querySelector('[data-a="fav"]').focus()}
+  if(act==='cmp'){$('#c1').value=current.id;versus();sheet.close();$('#compare').scrollIntoView()}
+});
+sheet.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+$('#surprise').addEventListener('click',()=>openSheet(A[Math.floor(Math.random()*A.length)]));
+addEventListener('keydown',e=>{if(e.key==='/'&&!sheet.open&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}});
+
+/* ---------- compare ---------- */
+const byName=[...A].sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+$('#c1').innerHTML=$('#c2').innerHTML=byName;$('#c1').value=0;$('#c2').value=7;
+function versus(){
+  const x=A[$('#c1').value], y=A[$('#c2').value];
+  const metric=(title,key,fmt,word)=>{
+    const max=Math.max(x[key]||0,y[key]||0)||1, a=x[key], b=y[key];
+    let say='No reliable figure for one of these animals.';
+    if(a!=null&&b!=null){const r=Math.max(a,b)/Math.min(a,b), w=a>b?x:y;
+      say=r<1.1?'Close to even.':`${w.name} is ${word} by ${r>=10?Math.round(r).toLocaleString('en'):+r.toFixed(1)}×.`}
+    return `<div class="metric"><h3>${title}</h3>${[x,y].map(o=>`<div class="bar"><span aria-hidden="true">${o.emoji}</span><span class="track"><span class="fill" style="width:${o[key]==null?0:Math.max(1,o[key]/max*100)}%"></span></span><span aria-label="${o.name}: ${fmt(o[key])}">${fmt(o[key])}</span></div>`).join('')}<p class="verdict">${say}</p></div>`;
+  };
+  $('#versus').innerHTML=metric('Top speed','speed',fSpeed,'faster')+metric('Lifespan','life',fLife,'longer-lived')+metric('Weight','weight',fWeight,'heavier');
+}
+$('#c1').addEventListener('change',versus);$('#c2').addEventListener('change',versus);
+
+/* ---------- race ---------- */
+const pool=A.filter(a=>a.speed).concat({id:'h',name:'Human sprinter',emoji:'🏃',speed:44}).sort((a,b)=>b.speed-a.speed);
+let picked=new Set(['Peregrine falcon','Cheetah','Lion','Human sprinter','King cobra']), raf=0;
+function setup(){
+  cancelAnimationFrame(raf);raf=0;$('#go').textContent='Start race';$('#clock').textContent='0.0 s';$('#winner').textContent='';
+  $('#racers').innerHTML=pool.map(a=>`<button type="button" class="chip" data-r="${a.name}" aria-pressed="${picked.has(a.name)}">${a.emoji} ${a.name}</button>`).join('');
+  $('#lanes').innerHTML=pool.filter(a=>picked.has(a.name)).map(a=>`<div class="lane"><b data-e="${a.emoji}" title="${a.name}">${a.name}</b><div class="course"><span class="runner" data-v="${a.speed}" aria-hidden="true">${a.emoji}</span></div><span class="time">${a.speed} km/h</span></div>`).join('');
+  $('#go').disabled=picked.size<2;
+}
+$('#racers').addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.r;if(!n)return;
+  if(picked.has(n))picked.delete(n);else if(picked.size<6)picked.add(n);else{$('#winner').textContent='Six lanes are full. Remove a racer first.';return}
+  setup();$(`[data-r="${n}"]`).focus()});
+$('#go').addEventListener('click',()=>{
+  setup();$('#go').textContent='Restart';
+  const runners=[...document.querySelectorAll('.runner')].map(el=>({el,t:100/(el.dataset.v/3.6),out:el.closest('.lane').querySelector('.time')}));
+  const slowest=Math.max(...runners.map(r=>r.t)), rate=$('#fast').checked?4:1, start=performance.now();
+  const frame=now=>{
+    const t=calm?slowest:Math.min(slowest,Math.max(0,now-start)/1000*rate);
+    runners.forEach(r=>{const p=Math.min(1,t/r.t);r.el.style.left=`calc(${p*100}% - ${p*1.9}rem)`;if(p===1)r.out.textContent=r.t.toFixed(1)+' s'});
+    $('#clock').textContent=t.toFixed(1)+' s';
+    if(t<slowest)raf=requestAnimationFrame(frame);
+    else{const first=pool.find(a=>picked.has(a.name));$('#winner').textContent=`${first.name} wins, covering 100 m in ${(360/first.speed).toFixed(1)} s.`}
+  };
+  raf=requestAnimationFrame(frame);
+});
+
+/* ---------- red list ---------- */
+$('#scale').innerHTML=RISK.map(s=>{const n=A.filter(a=>a.status===s).length;
+  return `<button type="button" class="level" data-s="${s}" ${n?'':'disabled'}><span class="badge s-${s}">${s}</span><b>${STATUS[s][0]}</b><small>${STATUS[s][1]}</small><small><b>${n}</b> in this atlas</small></button>`}).join('');
+$('#scale').addEventListener('click',e=>{const s=e.target.closest('button')?.dataset.s;if(!s)return;reset();$('#status').value=s;render();$('#explore').scrollIntoView()});
+
+/* ---------- quiz (first option is the answer) ---------- */
+const Q=[
+['Which animal here reaches the highest speed?',['Peregrine falcon','Cheetah','Red kangaroo','Blue whale'],'A diving falcon passes 300 km/h.'],
+['What colour is a polar bear’s skin?',['Black','Pink','White','Grey'],'The fur only looks white.'],
+['How many hearts does an octopus have?',['Three','One','Two','Eight'],'Two serve the gills and one serves the body.'],
+['What is the largest fish alive?',['Whale shark','Great white shark','Blue whale','Giant manta ray'],'The blue whale is bigger, but it is a mammal.'],
+['Which animal moved to Least Concern in 2025?',['Green turtle','Tiger','Emperor penguin','Axolotl'],'Decades of protection helped green turtle numbers recover.'],
+['Who incubates an emperor penguin egg?',['The male','The female','Both take daily turns','Nobody, it is buried'],'He holds it on his feet while the female feeds at sea.'],
+['Where do wild axolotls live?',['Near Mexico City','The Amazon basin','Madagascar','Northern Japan'],'Their last wild home is around Xochimilco.'],
+['Which category signals the greater risk?',['Endangered','Vulnerable','Near Threatened','Least Concern'],'Among these, the order is LC, NT, VU, EN.'],
+['Which of these cats purrs but cannot roar?',['Cheetah','Lion','Tiger','Leopard'],'Lions, tigers and leopards are the roarers here.'],
+['What is the largest living reptile?',['Saltwater crocodile','Komodo dragon','Green turtle','King cobra'],'Large males can weigh far more than the typical figure.']];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let deck,qi,score,answered;
+function newQuiz(){deck=shuffle(Q).slice(0,6);qi=0;score=0;ask()}
+function ask(){
+  const [q,o]=deck[qi];answered=false;
+  $('#qnum').textContent=`Question ${qi+1} of ${deck.length} · score ${score}`;$('#question').textContent=q;$('#feedback').textContent='';
+  $('#options').innerHTML=shuffle(o).map(t=>`<button type="button" class="option">${t}</button>`).join('');
+  $('#next').hidden=true;
+}
+$('#options').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||answered)return;answered=true;
+  const [,o,why]=deck[qi], ok=b.textContent===o[0];if(ok)score++;else b.classList.add('wrong');
+  document.querySelectorAll('.option').forEach(x=>{if(x.textContent===o[0])x.classList.add('right')});
+  $('#feedback').textContent=(ok?'Correct. ':`Not quite, it is ${o[0]}. `)+why;
+  $('#qnum').textContent=`Question ${qi+1} of ${deck.length} · score ${score}`;
+  $('#next').textContent=qi===deck.length-1?'See result':'Next question';$('#next').hidden=false;
+});
+$('#next').addEventListener('click',()=>{
+  if(!deck[qi])return newQuiz();
+  if(++qi<deck.length)return ask();
+  $('#qnum').textContent='Finished';$('#question').textContent=`You scored ${score} out of ${deck.length}.`;
+  $('#options').innerHTML='';$('#feedback').textContent=score>=5?'Field-ranger level.':'Browse the atlas and have another go.';$('#next').textContent='Play again';
+});
+
+/* ---------- theme, progress, top ---------- */
+const root=document.documentElement;
+const stored=load('atlas-theme',null);if(stored)root.dataset.theme=stored;
+$('#theme').addEventListener('click',()=>{
+  const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme=dark?'light':'dark';save('atlas-theme',root.dataset.theme);
+});
+const onScroll=()=>{const max=root.scrollHeight-innerHeight;$('#progress').style.transform=`scaleX(${max>0?scrollY/max:0})`;$('#top').hidden=scrollY<700};
+addEventListener('scroll',onScroll,{passive:true});
+$('#top').addEventListener('click',()=>scrollTo({top:0}));
+
+/* ---------- murmuration ---------- */
+const cv=$('#flock'), ctx=cv.getContext('2d');let W=0,H=0,birds=[],hawk=null,visible=true,loop=0;
+function size(){
+  const r=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  const n=W<600?80:170;
+  birds=Array.from({length:n},()=>({x:W*(.45+Math.random()*.5),y:H*(.1+Math.random()*.6),vx:Math.random()*2-1,vy:Math.random()*2-1}));
+  if(calm)draw();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);ctx.fillStyle=getComputedStyle(root).getPropertyValue('--ink');ctx.globalAlpha=W<600?.28:.6;
+  for(const b of birds){const a=Math.atan2(b.vy,b.vx),c=Math.cos(a),s=Math.sin(a);
+    ctx.beginPath();ctx.moveTo(b.x+c*6,b.y+s*6);ctx.lineTo(b.x-c*3-s*4,b.y-s*3+c*4);ctx.lineTo(b.x-c,b.y-s);ctx.lineTo(b.x-c*3+s*4,b.y-s*3-c*4);ctx.fill()}
+  ctx.globalAlpha=1;
+}
+function tick(){
+  for(const b of birds){
+    let cx=0,cy=0,ax=0,ay=0,sx=0,sy=0,n=0;
+    for(const o of birds){if(o===b)continue;const dx=o.x-b.x,dy=o.y-b.y,d=dx*dx+dy*dy;
+      if(d<2500){n++;cx+=dx;cy+=dy;ax+=o.vx;ay+=o.vy;if(d<256){sx-=dx;sy-=dy}}}
+    if(n){b.vx+=cx/n*.0008+(ax/n-b.vx)*.05+sx*.004;b.vy+=cy/n*.0008+(ay/n-b.vy)*.05+sy*.004}
+    b.vx+=(W*.68-b.x)*.00006;b.vy+=(H*.4-b.y)*.00012;
+    if(hawk){const dx=b.x-hawk.x,dy=b.y-hawk.y,d=Math.hypot(dx,dy)||1;if(d<120){b.vx+=dx/d*(120-d)*.006;b.vy+=dy/d*(120-d)*.006}}
+    const v=Math.hypot(b.vx,b.vy)||1, t=Math.max(1.2,Math.min(3.4,v));b.vx*=t/v;b.vy*=t/v;b.x+=b.vx;b.y+=b.vy;
+  }
+  draw();loop=visible?requestAnimationFrame(tick):0;
+}
+const hero=$('.hero');
+hero.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();hawk={x:e.clientX-r.left,y:e.clientY-r.top}});
+['pointerleave','pointerup','pointercancel'].forEach(t=>hero.addEventListener(t,()=>hawk=null));
+let lastW=0;
+addEventListener('resize',()=>{if(cv.clientWidth!==lastW){lastW=cv.clientWidth;size()}onScroll()});
+
+chips();render();versus();setup();newQuiz();size();lastW=cv.clientWidth;onScroll();
+if(!calm){new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!loop)loop=requestAnimationFrame(tick)}).observe(hero)}
+else new MutationObserver(draw).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
 
 </body>
 </html>
-
